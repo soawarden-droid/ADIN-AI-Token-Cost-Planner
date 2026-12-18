@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADIN AI Token &amp; Cost Planner — know the bill before you build</title>
+<meta name="description" content="Estimate AI tokens in any text, check if your prompt fits the context window, and plan the real monthly cost with your own model prices. Free, offline, private.">
+<style>
+:root{--bg:#0b0e14;--card:#141a26;--card2:#1a2233;--text:#f2f5fa;--muted:#a9b4c6;--line:#27324a;--accent:#35d0a5;--accent2:#5aa9ff;--warn:#ffcf6b;--bad:#ff7a7a;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#173a5e 0,transparent 60%),radial-gradient(700px 400px at 0 0,#0f3a30 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1020px;margin:0 auto;padding:0 16px 64px}
+header{padding:28px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.14em}.logo span{color:var(--accent)}
+.hero{text-align:center;padding:34px 0 8px}
+.hero h1{font-size:clamp(30px,6vw,50px);line-height:1.12;margin:0 0 12px}
+.hero p{color:var(--muted);max-width:680px;margin:0 auto;font-size:clamp(15px,2.4vw,19px)}
+.badges{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{border:1px solid var(--line);background:rgba(20,26,38,.8);color:var(--muted);border-radius:999px;padding:5px 13px;font-size:13px}
+section{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:22px}
+h2{margin:0 0 4px;font-size:clamp(21px,4vw,27px)}
+.sub{color:var(--muted);margin:0 0 16px}
+textarea{width:100%;min-height:130px;background:#0d1220;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;font:15px/1.55 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:5px}
+input,select{width:100%;background:#0d1220;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
+.big{font-size:clamp(38px,8vw,58px);font-weight:800;line-height:1.05}
+.big small{font-size:16px;color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.stat{background:#0d1220;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.stat .v{font-size:21px;font-weight:800}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.bar{height:14px;background:#0d1220;border:1px solid var(--line);border-radius:999px;overflow:hidden;display:flex;margin:10px 0 4px}
+.bar>div{height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+button{background:var(--accent);color:#04241a;border:0;border-radius:11px;padding:11px 18px;font-weight:700;font-size:15px;cursor:pointer}
+button:hover{background:#4fe0b8}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.ghost:hover{border-color:var(--accent2)}
+button.small{padding:7px 12px;font-size:13.5px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.tablewrap{overflow-x:auto}
+.cheapest{background:rgba(53,208,165,.09)}
+.pill{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:#04241a;background:var(--accent);border-radius:999px;padding:2px 9px;margin-left:7px;vertical-align:1px}
+.verdict{border-radius:12px;padding:13px 16px;margin-top:14px;border:1px solid var(--line);background:#0d1220}
+.verdict.good{border-color:#1f5c4a}.verdict.warn{border-color:#6b5a26}.verdict.bad{border-color:#6e2b2b}
+.verdict b{font-size:17px}
+.honest{font-size:13.5px;color:var(--warn);background:rgba(255,207,107,.07);border:1px solid rgba(255,207,107,.25);border-radius:10px;padding:9px 12px;margin-top:14px}
+ul.tips{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+ul.tips b{color:var(--text)}
+.modelrow{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px}
+@media(max-width:640px){.modelrow{grid-template-columns:1fr 1fr}.modelrow .rm{grid-column:span 2}}
+.quizq{font-size:17px;font-weight:700;margin:6px 0 10px}
+.opts{display:grid;gap:9px}
+.opts button{text-align:left;background:#0d1220;color:var(--text);border:1px solid var(--line);font-weight:600}
+.opts button.right{border-color:var(--accent);background:rgba(53,208,165,.12)}
+.opts button.wrong{border-color:var(--bad);background:rgba(255,122,122,.1)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14px;text-align:center}
+a{color:var(--accent2)}
+code{background:#0d1220;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">ADIN <span>· AI TOKEN &amp; COST PLANNER</span></div>
+  <div class="badge">Free · Offline · Your text never leaves this page</div>
+</header>
+
+<div class="hero">
+  <h1>Know the bill<br>before you build.</h1>
+  <p>AI models do not read words — they read <b>tokens</b>, and you pay per token. Paste your text, check it fits the model's memory, and plan the real monthly cost with <b>your own</b> model prices.</p>
+  <div class="badges"><span class="badge">Token estimator</span><span class="badge">Context-fit checker</span><span class="badge">Monthly cost planner</span><span class="badge">No invented prices</span></div>
+</div>
+
+<section id="estimator">
+  <h2>1 · How many tokens is my text?</h2>
+  <p class="sub">Paste a prompt, a document, or code. A token is roughly ¾ of an English word — but code, numbers and other scripts cost more. This is an honest estimate with a range, because every model cuts text a little differently.</p>
+  <textarea id="text" placeholder="Paste your text here…"></textarea>
+  <div class="btns">
+    <button class="ghost small" id="sampleEn">Try English sample</button>
+    <button class="ghost small" id="sampleCode">Try code sample</button>
+    <button class="ghost small" id="clearText">Clear</button>
+  </div>
+  <div style="margin-top:18px">
+    <div class="big"><span id="tokMain">0</span> <small>tokens (estimate)</small></div>
+    <div style="color:var(--muted)">Likely range: <b id="tokRange" style="color:var(--text)">0 – 0</b> · <span id="tokNote">Paste text to begin.</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="stChars">0</div><div class="k">characters</div></div>
+    <div class="stat"><div class="v" id="stWords">0</div><div class="k">words</div></div>
+    <div class="stat"><div class="v" id="stCpt">—</div><div class="k">characters per token</div></div>
+    <div class="stat"><div class="v" id="stPages">0</div><div class="k">pages of text (≈500 words)</div></div>
+  </div>
+  <div id="breakdown"></div>
+  <div id="tips"></div>
+  <div class="btns">
+    <button class="small" id="useAsInput">Use as input tokens in planner ↓</button>
+    <button class="ghost small" id="useAsPrompt">Use as prompt in context checker ↓</button>
+  </div>
+</section>
+
+<section id="context">
+  <h2>2 · Will it fit in the model's memory?</h2>
+  <p class="sub">The context window is the model's whole desk: instructions + conversation + your prompt + the answer it still has to write must all fit at once. Pick a desk size, then fill it.</p>
+  <div class="grid">
+    <div><label>Context window (tokens)</label>
+      <select id="ctxSize">
+        <option value="8192">8K — small / old models</option>
+        <option value="32768">32K</option>
+        <option value="128000" selected>128K — common today</option>
+        <option value="200000">200K</option>
+        <option value="1000000">1M — very large</option>
+        <option value="custom">Custom…</option>
+      </select></div>
+    <div id="ctxCustomWrap" style="display:none"><label>Custom context (tokens)</label><input id="ctxCustom" type="number" min="1" value="64000"></div>
+    <div><label>System instructions (tokens)</label><input id="ctxSystem" type="number" min="0" value="500"></div>
+    <div><label>Conversation history (tokens)</label><input id="ctxHistory" type="number" min="0" value="4000"></div>
+    <div><label>Your prompt / document (tokens)</label><input id="ctxPrompt" type="number" min="0" value="2000"></div>
+    <div><label>Room reserved for the answer</label><input id="ctxReserve" type="number" min="0" value="1000"></div>
+  </div>
+  <div class="bar" id="ctxBar"></div>
+  <div class="legend" id="ctxLegend"></div>
+  <div class="verdict" id="ctxVerdict"></div>
+</section>
+
+<section id="planner">
+  <h2>3 · What will it cost every month?</h2>
+  <p class="sub">Type each model's real price from its pricing page — dollars per <b>1 million tokens</b>. This tool invents no prices. Add models to compare them side by side.</p>
+  <div id="models"></div>
+  <div class="btns">
+    <button class="ghost small" id="addModel">+ Add a model</button>
+    <button class="ghost small" id="demoPrices">Load example numbers (demo only)</button>
+  </div>
+  <h3 style="margin:22px 0 10px">Your usage</h3>
+  <div class="grid">
+    <div><label>Input tokens per request</label><input id="useIn" type="number" min="0" value="2000"></div>
+    <div><label>Output tokens per request</label><input id="useOut" type="number" min="0" value="500"></div>
+    <div><label>Requests per day</label><input id="useReq" type="number" min="0" value="1000"></div>
+    <div><label>Cached input share (%)</label><input id="useCacheShare" type="number" min="0" max="100" value="0"></div>
+    <div><label>Cache discount on that share (%)</label><input id="useCacheDisc" type="number" min="0" max="100" value="50"></div>
+  </div>
+  <div class="tablewrap"><table id="costTable"></table></div>
+  <div id="costNote"></div>
+  <div class="btns">
+    <button class="small" id="copySummary">Copy summary</button>
+    <button class="ghost small" id="downloadCsv">Download CSV</button>
+  </div>
+  <div class="honest">Honest note: prices change and every provider counts tokens its own way. Treat this as a planning estimate — always confirm on the provider's pricing page before you commit money.</div>
+</section>
+
+<section id="budget">
+  <h2>4 · I have a budget — how far does it go?</h2>
+  <p class="sub">The reverse question. Give a monthly budget and the cheapest model above tells you how many requests a day you can afford.</p>
+  <div class="grid">
+    <div><label>Monthly budget ($)</label><input id="budAmount" type="number" min="0" value="50"></div>
+  </div>
+  <div class="verdict" id="budVerdict"></div>
+</section>
+
+<section id="chunks">
+  <h2>5 · Splitting a big document (RAG chunks)</h2>
+  <p class="sub">Search-and-answer apps cut documents into chunks with a little overlap so meaning is not lost at the cuts. Overlap is not free — every overlapped token is paid for again.</p>
+  <div class="grid">
+    <div><label>Document size (tokens)</label><input id="chDoc" type="number" min="0" value="100000"></div>
+    <div><label>Chunk size (tokens)</label><input id="chSize" type="number" min="1" value="800"></div>
+    <div><label>Overlap between chunks (tokens)</label><input id="chOverlap" type="number" min="0" value="100"></div>
+    <div><label>Processing price ($ per 1M tokens)</label><input id="chPrice" type="number" min="0" step="0.01" value="0.10"></div>
+  </div>
+  <div class="verdict" id="chVerdict"></div>
+</section>
+
+<section id="learn">
+  <h2>Tokens in simple words</h2>
+  <ul class="tips">
+    <li><b>A token is a piece of text</b> — a short word, part of a long word, a number chunk, or a symbol. “Hello world” is 2 tokens. “Tokenization” is about 3.</li>
+    <li><b>English is cheap, other scripts cost more.</b> The same meaning in Dari, Arabic or Chinese usually needs more tokens, because models practised mostly on English.</li>
+    <li><b>Output usually costs more than input</b> — often several times more. Short answers are the fastest way to cut a bill.</li>
+    <li><b>History is re-sent every time.</b> In a chat, turn 20 pays for turns 1–19 again. Long chats get expensive quietly.</li>
+    <li><b>Caching helps</b> when the same long instructions repeat: providers may charge much less for the repeated part.</li>
+  </ul>
+  <h3 style="margin:20px 0 4px">Quick quiz</h3>
+  <div id="quiz"></div>
+</section>
+
+<footer>Built by ADIN — <a href="https://adin-company.netlify.app">adin-company.netlify.app</a> · Free and offline: save this one file and it works anywhere. Your text and prices stay in your browser.</footer>
+</div>
+
+<script>
+// CORE-START
+"use strict";
+// ---------- token estimation ----------
+// Honest heuristic, not any provider's real tokenizer. Pieces are cut the
+// way BPE tokenizers roughly cut them, then each piece is priced in tokens.
+function wordTokens(w) {
+  // camelCase / PascalCase pieces split first: "getUserName" -> get|User|Name
+  const parts = w.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(" ");
+  let t = 0;
+  for (const p of parts) {
+    if (!p) continue;
+    const len = p.length;
+    if (len <= 6) t += 1; // common words up to 6 letters are usually one token ("hello", "world", "tokens")
+    else t += Math.ceil(len / 4.5);
+    if (/^[A-Z]{5,}$/.test(p)) t += Math.ceil(len / 4); // ALL-CAPS words split harder
+  }
+  return t;
+}
+function estimateTokens(text) {
+  const s = String(text == null ? "" : text);
+  const counts = { words: 0, numbers: 0, symbols: 0, whitespace: 0, otherScript: 0, emoji: 0 };
+  const tok = { words: 0, numbers: 0, symbols: 0, whitespace: 0, otherScript: 0, emoji: 0 };
+  let chars = 0, wordCount = 0;
+  // iterate by code point so emoji / astral chars count once
+  const cps = Array.from(s);
+  chars = cps.length;
+  let i = 0;
+  const isLetter = c => /[A-Za-zÀ-ɏ]/.test(c);
+  const isDigit = c => c >= "0" && c <= "9";
+  const isSpace = c => c === " " || c === "\t" || c === "\n" || c === "\r";
+  const isCJK = c => /[぀-ヿ㐀-䶿一-鿿가-힯]/.test(c);
+  const isEmoji = c => /\p{Extended_Pictographic}/u.test(c);
+  while (i < cps.length) {
+    const c = cps[i];
+    if (isLetter(c)) {
+      let j = i; while (j < cps.length && (isLetter(cps[j]) || cps[j] === "'" || cps[j] === "’")) j++;
+      const w = cps.slice(i, j).join("").replace(/['’]+$/, "");
+      counts.words++; wordCount++;
+      tok.words += wordTokens(w || "a");
+      i = j;
+    } else if (isDigit(c)) {
+      let j = i; while (j < cps.length && (isDigit(cps[j]) || cps[j] === "," || cps[j] === ".")) j++;
+      const digits = cps.slice(i, j).join("").replace(/[^0-9]/g, "").length;
+      counts.numbers++;
+      tok.numbers += Math.max(1, Math.ceil(digits / 3)); // BPE groups ~3 digits
+      i = j;
+    } else if (isSpace(c)) {
+      let j = i; while (j < cps.length && isSpace(cps[j])) j++;
+      const run = cps.slice(i, j).join("");
+      const newlines = (run.match(/\n/g) || []).length;
+      counts.whitespace++;
+      // a single space usually merges into the next word (free); runs and
+      // indentation cost, each newline roughly a token
+      if (run === " ") tok.whitespace += 0;
+      else tok.whitespace += newlines + Math.ceil(Math.max(0, run.replace(/\n/g, "").length - 1) / 4);
+      i = j;
+    } else if (isEmoji(c)) {
+      counts.emoji++; tok.emoji += 2; i++;
+      // swallow variation selector / ZWJ joins
+      while (i < cps.length && (cps[i] === "️" || cps[i] === "‍")) i += 2;
+    } else if (c.codePointAt(0) > 127) {
+      let j = i; while (j < cps.length && cps[j].codePointAt(0) > 127 && !isEmoji(cps[j]) && !isSpace(cps[j])) j++;
+      const run = cps.slice(i, j);
+      counts.otherScript++;
+      if (/[Ͱ-ϿЀ-ӿ֐-׿؀-ۿऀ-ॿ]/.test(run[0])) wordCount++; // space-separated scripts: Greek/Cyrillic/Hebrew/Arabic/Devanagari runs are words
+      for (const ch of run) tok.otherScript += isCJK(ch) ? 1 : 0.5; // Arabic-script ~2 chars/token, CJK ~1
+      i = j;
+    } else {
+      counts.symbols++; tok.symbols += 1; i++;
+    }
+  }
+  let total = Math.round(tok.words + tok.numbers + tok.symbols + tok.whitespace + tok.otherScript + tok.emoji);
+  if (chars > 0 && total === 0) total = 1;
+  const low = Math.max(chars ? 1 : 0, Math.round(total * 0.85));
+  const high = Math.round(total * 1.2);
+  return {
+    tokens: total, low, high, chars, words: wordCount,
+    charsPerToken: total ? chars / total : 0,
+    pages: wordCount / 500,
+    breakdown: tok, counts,
+    ruleChars4: Math.round(chars / 4),
+    ruleWords: Math.round(wordCount * 4 / 3)
+  };
+}
+// ---------- trim tips ----------
+function trimTips(text) {
+  const s = String(text || "");
+  const tips = [];
+  if (!s.trim()) return tips;
+  const blankRuns = s.match(/\n{3,}/g) || [];
+  if (blankRuns.length) {
+    const saved = blankRuns.reduce((a, r) => a + (r.length - 2), 0);
+    tips.push({ kind: "blank-lines", saved, msg: "Collapse " + blankRuns.length + " run(s) of 3+ blank lines — saves about " + saved + " tokens." });
+  }
+  const trailing = s.match(/[ \t]+$/gm) || [];
+  if (trailing.length) {
+    const saved = Math.ceil(trailing.reduce((a, r) => a + r.length, 0) / 4);
+    if (saved > 0) tips.push({ kind: "trailing-space", saved, msg: "Remove trailing spaces on " + trailing.length + " line(s) — saves about " + saved + " tokens." });
+  }
+  const lines = s.split("\n").map(l => l.trim()).filter(l => l.length > 20);
+  const seen = new Map(); let dupTokens = 0, dupLines = 0;
+  for (const l of lines) {
+    if (seen.has(l)) { dupLines++; dupTokens += estimateTokens(l).tokens; }
+    else seen.set(l, 1);
+  }
+  if (dupLines) tips.push({ kind: "duplicate-lines", saved: dupTokens, msg: dupLines + " long line(s) repeat exactly — sending each once saves about " + dupTokens + " tokens." });
+  const est = estimateTokens(s);
+  if (est.tokens > 0 && est.breakdown.symbols / est.tokens > 0.25)
+    tips.push({ kind: "symbol-heavy", saved: 0, msg: "Over a quarter of these tokens are symbols — typical of code or JSON. Minifying JSON (no pretty-print spaces) usually cuts 10–30%." });
+  if (est.tokens > 0 && est.breakdown.otherScript / est.tokens > 0.4)
+    tips.push({ kind: "other-script", saved: 0, msg: "Much of this text is in a non-English script, which tokenizers cut into smaller pieces — the same meaning costs more tokens than in English. That is the tokenizer's limit, not your text's fault." });
+  return tips.sort((a, b) => b.saved - a.saved);
+}
+// ---------- context fit ----------
+function contextFit(o) {
+  const context = Math.max(0, +o.context || 0);
+  const parts = {
+    system: Math.max(0, +o.system || 0),
+    history: Math.max(0, +o.history || 0),
+    prompt: Math.max(0, +o.prompt || 0),
+    reserve: Math.max(0, +o.reserve || 0)
+  };
+  const used = parts.system + parts.history + parts.prompt + parts.reserve;
+  const remaining = context - used;
+  const pct = context > 0 ? used / context * 100 : (used > 0 ? Infinity : 0);
+  let level, verdict;
+  if (remaining < 0) { level = "bad"; verdict = "Does not fit — over by " + fmtNum(-remaining) + " tokens. Shorten the history or document, or pick a bigger window."; }
+  else if (pct >= 90) { level = "warn"; verdict = "Very tight — fits, but one long answer or a few more chat turns will overflow."; }
+  else if (pct >= 70) { level = "warn"; verdict = "Tight but workable — keep an eye on history growth; every new turn is re-sent."; }
+  else { level = "good"; verdict = "Comfortable — plenty of room to grow."; }
+  return { context, parts, used, remaining, pct, fits: remaining >= 0, level, verdict,
+           maxPrompt: Math.max(0, context - parts.system - parts.history - parts.reserve) };
+}
+// ---------- money ----------
+function fmtNum(n) {
+  if (!isFinite(n)) return "∞";
+  return Math.round(n).toLocaleString("en-US");
+}
+function fmtMoney(x) {
+  if (!isFinite(x)) return "∞";
+  if (x === 0) return "$0.00";
+  const a = Math.abs(x);
+  if (a >= 1000) return "$" + x.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (a >= 1) return "$" + x.toFixed(2);
+  if (a >= 0.01) return "$" + x.toFixed(4).replace(/0+$/, "").replace(/\.$/, ".00");
+  // tiny per-request costs must never display as $0.00
+  return "$" + x.toFixed(6).replace(/0+$/, "").replace(/\.$/, ".00");
+}
+function costPerRequest(o) {
+  const inTok = Math.max(0, +o.inputTokens || 0);
+  const outTok = Math.max(0, +o.outputTokens || 0);
+  const inPrice = Math.max(0, +o.inputPricePerM || 0);
+  const outPrice = Math.max(0, +o.outputPricePerM || 0);
+  const cacheShare = Math.min(100, Math.max(0, +o.cacheSharePct || 0)) / 100;
+  const cacheDisc = Math.min(100, Math.max(0, +o.cacheDiscountPct || 0)) / 100;
+  const cachedTok = inTok * cacheShare;
+  const inputCost = ((inTok - cachedTok) + cachedTok * (1 - cacheDisc)) / 1e6 * inPrice;
+  const outputCost = outTok / 1e6 * outPrice;
+  return { inputCost, outputCost, total: inputCost + outputCost, cachedTokens: cachedTok };
+}
+function planCosts(model, usage) {
+  const per = costPerRequest({
+    inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+    inputPricePerM: model.inputPricePerM, outputPricePerM: model.outputPricePerM,
+    cacheSharePct: usage.cacheSharePct, cacheDiscountPct: usage.cacheDiscountPct
+  });
+  const reqDay = Math.max(0, +usage.requestsPerDay || 0);
+  return {
+    name: model.name || "Model",
+    perRequest: per.total, inputCost: per.inputCost, outputCost: per.outputCost,
+    perDay: per.total * reqDay,
+    perMonth: per.total * reqDay * 30,
+    perYear: per.total * reqDay * 365,
+    tokensPerMonth: ((+usage.inputTokens || 0) + (+usage.outputTokens || 0)) * reqDay * 30
+  };
+}
+function compareModels(models, usage) {
+  const rows = models.map(m => planCosts(m, usage));
+  const sorted = [...rows].sort((a, b) => a.perMonth - b.perMonth);
+  const cheapest = sorted[0] || null;
+  const priciest = sorted[sorted.length - 1] || null;
+  for (const r of rows) {
+    r.isCheapest = cheapest && r === cheapest && rows.length > 1;
+    r.monthlySavingVsPriciest = priciest ? priciest.perMonth - r.perMonth : 0;
+  }
+  return { rows, cheapest, priciest,
+           savingPerMonth: (cheapest && priciest) ? priciest.perMonth - cheapest.perMonth : 0,
+           ratio: (cheapest && priciest && cheapest.perMonth > 0) ? priciest.perMonth / cheapest.perMonth : 1 };
+}
+function maxRequestsForBudget(budgetMonthly, perRequestCost) {
+  if (!(budgetMonthly > 0) || !(perRequestCost > 0)) return { perMonth: 0, perDay: 0 };
+  const perMonth = Math.floor(budgetMonthly / perRequestCost);
+  return { perMonth, perDay: Math.floor(perMonth / 30) };
+}
+// ---------- chunk planner ----------
+function chunkPlan(o) {
+  const doc = Math.max(0, +o.docTokens || 0);
+  const size = Math.max(1, +o.chunkSize || 1);
+  const overlap = Math.min(Math.max(0, +o.overlap || 0), size - 1);
+  const price = Math.max(0, +o.pricePerM || 0);
+  if (doc === 0) return { chunks: 0, step: size - overlap, processedTokens: 0, overheadPct: 0, cost: 0, overlap, valid: true };
+  const step = size - overlap;
+  const chunks = doc <= size ? 1 : 1 + Math.ceil((doc - size) / step);
+  const processed = doc + (chunks - 1) * overlap;
+  return { chunks, step, processedTokens: processed,
+           overheadPct: (processed - doc) / doc * 100,
+           cost: processed / 1e6 * price, overlap, valid: (+o.overlap || 0) < size };
+}
+// ---------- CSV ----------
+function csvEscape(v) {
+  const s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function planCsv(rows, usage) {
+  const head = ["model", "input_tokens_per_request", "output_tokens_per_request", "requests_per_day",
+                "cost_per_request_usd", "cost_per_day_usd", "cost_per_month_usd", "cost_per_year_usd"];
+  const lines = [head.join(",")];
+  for (const r of rows) lines.push([
+    csvEscape(r.name), usage.inputTokens, usage.outputTokens, usage.requestsPerDay,
+    r.perRequest.toFixed(6), r.perDay.toFixed(4), r.perMonth.toFixed(2), r.perYear.toFixed(2)
+  ].join(","));
+  return lines.join("\n") + "\n";
+}
+// ---------- quiz ----------
+const QUIZ_FACTS = [
+  { q: "About how many tokens is “Hello world”?", options: ["2", "11", "1"], answer: 0, why: "Each short common word is about one token." },
+  { q: "Which usually costs more per token?", options: ["The model's answer (output)", "Your prompt (input)", "They are always equal"], answer: 0, why: "Output is often priced several times higher than input — short answers save real money." },
+  { q: "In a long chat, what does turn 20 pay for?", options: ["Only the new message", "The whole conversation again", "Nothing — history is free"], answer: 1, why: "The full history is re-sent with every turn, so long chats grow quietly expensive." },
+  { q: "The same sentence in Dari vs English — which usually uses more tokens?", options: ["Dari", "English", "Always exactly the same"], answer: 0, why: "Tokenizers practised mostly on English, so other scripts are cut into smaller, more numerous pieces." },
+  { q: "Your prompt + history + reserved answer is bigger than the context window. What happens?", options: ["It fits anyway", "The oldest part is cut or the request fails", "The model reads faster"], answer: 1, why: "Everything must fit on the desk at once — overflow means truncation or an error." }
+];
+function makeQuiz(seed) {
+  let s = (seed >>> 0) || 1;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const idx = QUIZ_FACTS.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.map(i => QUIZ_FACTS[i]);
+}
+// CORE-END
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+let lastEstimate = estimateTokens("");
+let lastCompare = null, lastUsage = null;
+
+const SAMPLE_EN = "The quick brown fox jumps over the lazy dog. Artificial intelligence models read text as tokens, not as words, and every token has a price. If you plan the cost before you build, a small surprise in testing never becomes a big bill in production.";
+const SAMPLE_CODE = "function calculateTotal(items, taxRate) {\n  let subtotal = 0;\n  for (const item of items) {\n    subtotal += item.price * item.quantity;\n  }\n  return subtotal * (1 + taxRate);\n}";
+
+function renderEstimate() {
+  const text = $("text").value;
+  const e = estimateTokens(text);
+  lastEstimate = e;
+  $("tokMain").textContent = fmtNum(e.tokens);
+  $("tokRange").textContent = fmtNum(e.low) + " – " + fmtNum(e.high);
+  $("tokNote").textContent = e.tokens === 0 ? "Paste text to begin."
+    : "Quick rules agree roughly: characters÷4 = " + fmtNum(e.ruleChars4) + ", words×4⁄3 = " + fmtNum(e.ruleWords) + ".";
+  $("stChars").textContent = fmtNum(e.chars);
+  $("stWords").textContent = fmtNum(e.words);
+  $("stCpt").textContent = e.tokens ? e.charsPerToken.toFixed(1) : "—";
+  $("stPages").textContent = e.pages ? e.pages.toFixed(e.pages < 10 ? 2 : 1) : "0";
+  const parts = [
+    ["Words", e.breakdown.words, "#35d0a5"], ["Numbers", e.breakdown.numbers, "#5aa9ff"],
+    ["Symbols", e.breakdown.symbols, "#ffcf6b"], ["Spacing", e.breakdown.whitespace, "#8b98b8"],
+    ["Other scripts", e.breakdown.otherScript, "#c792ea"], ["Emoji", e.breakdown.emoji, "#ff7a7a"]
+  ].filter(p => p[1] > 0);
+  const total = parts.reduce((a, p) => a + p[1], 0) || 1;
+  $("breakdown").innerHTML = e.tokens === 0 ? "" :
+    '<div class="bar">' + parts.map(p => '<div style="width:' + (p[1] / total * 100) + '%;background:' + p[2] + '"></div>').join("") + "</div>" +
+    '<div class="legend">' + parts.map(p => '<span><span class="dot" style="background:' + p[2] + '"></span>' + p[0] + " ≈ " + fmtNum(p[1]) + "</span>").join("") + "</div>";
+  const tips = trimTips(text);
+  $("tips").innerHTML = tips.length
+    ? '<h3 style="margin:16px 0 2px">Ways to pay for fewer tokens</h3><ul class="tips">' + tips.map(t => "<li>" + t.msg + "</li>").join("") + "</ul>"
+    : "";
+}
+
+function renderContext() {
+  const custom = $("ctxSize").value === "custom";
+  $("ctxCustomWrap").style.display = custom ? "" : "none";
+  const context = custom ? num("ctxCustom") : parseFloat($("ctxSize").value);
+  const fit = contextFit({ context, system: num("ctxSystem"), history: num("ctxHistory"), prompt: num("ctxPrompt"), reserve: num("ctxReserve") });
+  const segs = [
+    ["Instructions", fit.parts.system, "#5aa9ff"], ["History", fit.parts.history, "#c792ea"],
+    ["Prompt", fit.parts.prompt, "#35d0a5"], ["Answer room", fit.parts.reserve, "#ffcf6b"]
+  ];
+  const denom = Math.max(fit.context, fit.used) || 1;
+  $("ctxBar").innerHTML = segs.map(s => '<div style="width:' + (s[1] / denom * 100) + '%;background:' + s[2] + '"></div>').join("");
+  $("ctxLegend").innerHTML = segs.map(s => '<span><span class="dot" style="background:' + s[2] + '"></span>' + s[0] + " " + fmtNum(s[1]) + "</span>").join("") +
+    "<span>Free " + fmtNum(Math.max(0, fit.remaining)) + " of " + fmtNum(fit.context) + "</span>";
+  const v = $("ctxVerdict");
+  v.className = "verdict " + fit.level;
+  v.innerHTML = "<b>" + (fit.fits ? "Fits — " : "Does not fit — ") + fit.pct.toFixed(1) + "% of the window used.</b> " + fit.verdict +
+    "<br><span style='color:var(--muted)'>Largest prompt that still fits with these settings: <b style='color:var(--text)'>" + fmtNum(fit.maxPrompt) + " tokens</b>.</span>";
+}
+
+// models state
+let models = [{ name: "Model A", inputPricePerM: "", outputPricePerM: "" },
+              { name: "Model B", inputPricePerM: "", outputPricePerM: "" }];
+try {
+  const saved = JSON.parse(localStorage.getItem("adin-token-planner") || "null");
+  if (saved && Array.isArray(saved.models) && saved.models.length) models = saved.models;
+  if (saved && saved.usage) for (const k in saved.usage) if ($(k)) $(k).value = saved.usage[k];
+} catch (err) { /* private mode etc. — planner still works */ }
+
+function renderModelRows() {
+  $("models").innerHTML = models.map((m, i) =>
+    '<div class="modelrow">' +
+    '<div><label>Model name</label><input data-m="' + i + '" data-f="name" value="' + String(m.name).replace(/"/g, "&quot;") + '"></div>' +
+    '<div><label>Input $ / 1M tokens</label><input data-m="' + i + '" data-f="inputPricePerM" type="number" min="0" step="0.01" placeholder="e.g. from pricing page" value="' + m.inputPricePerM + '"></div>' +
+    '<div><label>Output $ / 1M tokens</label><input data-m="' + i + '" data-f="outputPricePerM" type="number" min="0" step="0.01" placeholder="e.g. from pricing page" value="' + m.outputPricePerM + '"></div>' +
+    '<button class="ghost small rm" data-rm="' + i + '"' + (models.length <= 1 ? " disabled" : "") + ">Remove</button></div>"
+  ).join("");
+  document.querySelectorAll("#models input").forEach(inp => inp.addEventListener("input", () => {
+    models[+inp.dataset.m][inp.dataset.f] = inp.dataset.f === "name" ? inp.value : inp.value;
+    renderCosts();
+  }));
+  document.querySelectorAll("#models [data-rm]").forEach(b => b.addEventListener("click", () => {
+    models.splice(+b.dataset.rm, 1); renderModelRows(); renderCosts();
+  }));
+}
+
+function currentUsage() {
+  return { inputTokens: num("useIn"), outputTokens: num("useOut"), requestsPerDay: num("useReq"),
+           cacheSharePct: Math.min(100, num("useCacheShare")), cacheDiscountPct: Math.min(100, num("useCacheDisc")) };
+}
+
+function renderCosts() {
+  const usage = currentUsage();
+  lastUsage = usage;
+  const priced = models.map(m => ({ name: m.name || "Model", inputPricePerM: parseFloat(m.inputPricePerM) || 0, outputPricePerM: parseFloat(m.outputPricePerM) || 0 }));
+  const cmp = compareModels(priced, usage);
+  lastCompare = cmp;
+  const anyPrice = priced.some(m => m.inputPricePerM > 0 || m.outputPricePerM > 0);
+  $("costTable").innerHTML =
+    "<tr><th>Model</th><th>Per request</th><th>Per day</th><th>Per month</th><th>Per year</th></tr>" +
+    cmp.rows.map(r =>
+      '<tr class="' + (r.isCheapest && anyPrice ? "cheapest" : "") + '"><td>' + r.name.replace(/</g, "&lt;") +
+      (r.isCheapest && anyPrice ? '<span class="pill">CHEAPEST</span>' : "") + "</td><td>" + fmtMoney(r.perRequest) +
+      "</td><td>" + fmtMoney(r.perDay) + "</td><td><b>" + fmtMoney(r.perMonth) + "</b></td><td>" + fmtMoney(r.perYear) + "</td></tr>"
+    ).join("");
+  $("costNote").innerHTML = !anyPrice
+    ? '<p class="sub" style="margin-top:10px">Type a price above (or load the demo numbers) and the table fills in. ' + fmtNum(cmp.rows[0] ? cmp.rows[0].tokensPerMonth : 0) + " tokens a month at this usage.</p>"
+    : '<p class="sub" style="margin-top:10px">' + fmtNum(cmp.rows[0].tokensPerMonth) + " tokens a month." +
+      (cmp.rows.length > 1 && cmp.savingPerMonth > 0
+        ? " Choosing <b style='color:var(--text)'>" + cmp.cheapest.name.replace(/</g, "&lt;") + "</b> over the priciest saves <b style='color:var(--text)'>" + fmtMoney(cmp.savingPerMonth) + "/month</b> (" + cmp.ratio.toFixed(1) + "× cheaper)."
+        : "") + "</p>";
+  renderBudget(cmp);
+  try {
+    localStorage.setItem("adin-token-planner", JSON.stringify({ models,
+      usage: { useIn: $("useIn").value, useOut: $("useOut").value, useReq: $("useReq").value, useCacheShare: $("useCacheShare").value, useCacheDisc: $("useCacheDisc").value } }));
+  } catch (err) { /* ignore */ }
+}
+
+function renderBudget(cmp) {
+  cmp = cmp || lastCompare;
+  const budget = num("budAmount");
+  const v = $("budVerdict");
+  if (!cmp || !cmp.cheapest || cmp.cheapest.perRequest <= 0) {
+    v.className = "verdict";
+    v.innerHTML = "Add a model price in section 3 first — then this answers itself.";
+    return;
+  }
+  const r = maxRequestsForBudget(budget, cmp.cheapest.perRequest);
+  v.className = "verdict good";
+  v.innerHTML = "<b>" + fmtMoney(budget) + "/month buys about " + fmtNum(r.perDay) + " requests a day</b> on " +
+    cmp.cheapest.name.replace(/</g, "&lt;") + " (" + fmtNum(r.perMonth) + " a month) at " + fmtMoney(cmp.cheapest.perRequest) + " per request.";
+}
+
+function renderChunks() {
+  const plan = chunkPlan({ docTokens: num("chDoc"), chunkSize: num("chSize"), overlap: num("chOverlap"), pricePerM: num("chPrice") });
+  const v = $("chVerdict");
+  if (!plan.valid) {
+    v.className = "verdict bad";
+    v.innerHTML = "<b>Overlap must be smaller than the chunk size</b> — otherwise the cutter never moves forward. Using " + fmtNum(plan.overlap) + " as the largest workable overlap.";
+  } else if (plan.chunks === 0) {
+    v.className = "verdict"; v.innerHTML = "Enter a document size to see the plan.";
+  } else {
+    v.className = "verdict good";
+    v.innerHTML = "<b>" + fmtNum(plan.chunks) + " chunks</b> · " + fmtNum(plan.processedTokens) + " tokens processed in total (" +
+      plan.overheadPct.toFixed(1) + "% extra from overlap) · about <b>" + fmtMoney(plan.cost) + "</b> to process once at your price.";
+  }
+}
+
+function renderQuiz() {
+  const qs = makeQuiz(Date.now() % 100000);
+  let qi = 0, score = 0;
+  const box = $("quiz");
+  function show() {
+    if (qi >= qs.length) {
+      box.innerHTML = '<p class="quizq">Score: ' + score + " / " + qs.length + "</p><p class='sub'>" +
+        (score === qs.length ? "Perfect — you will not be surprised by a token bill." : "Good start — the five ideas above are the whole game.") + "</p>" +
+        '<button class="ghost small" id="quizAgain">Play again</button>';
+      $("quizAgain").addEventListener("click", renderQuiz);
+      return;
+    }
+    const q = qs[qi];
+    box.innerHTML = '<p class="sub" style="margin:0">Question ' + (qi + 1) + " of " + qs.length + '</p><p class="quizq">' + q.q + '</p><div class="opts">' +
+      q.options.map((o, i) => '<button data-i="' + i + '">' + o + "</button>").join("") + '</div><p class="sub" id="quizWhy" style="margin-top:10px"></p>';
+    box.querySelectorAll(".opts button").forEach(b => b.addEventListener("click", () => {
+      const pick = +b.dataset.i;
+      box.querySelectorAll(".opts button").forEach((x, i) => {
+        x.disabled = true;
+        if (i === q.answer) x.classList.add("right");
+        else if (i === pick) x.classList.add("wrong");
+      });
+      if (pick === q.answer) score++;
+      $("quizWhy").innerHTML = q.why + ' <button class="small" id="quizNext" style="margin-left:8px">Next</button>';
+      $("quizNext").addEventListener("click", () => { qi++; show(); });
+    }));
+  }
+  show();
+}
+
+// wire up
+$("text").addEventListener("input", renderEstimate);
+$("sampleEn").addEventListener("click", () => { $("text").value = SAMPLE_EN; renderEstimate(); });
+$("sampleCode").addEventListener("click", () => { $("text").value = SAMPLE_CODE; renderEstimate(); });
+$("clearText").addEventListener("click", () => { $("text").value = ""; renderEstimate(); $("text").focus(); });
+$("useAsInput").addEventListener("click", () => { $("useIn").value = lastEstimate.tokens; renderCosts(); $("planner").scrollIntoView({ behavior: "smooth" }); });
+$("useAsPrompt").addEventListener("click", () => { $("ctxPrompt").value = lastEstimate.tokens; renderContext(); $("context").scrollIntoView({ behavior: "smooth" }); });
+["ctxSize", "ctxCustom", "ctxSystem", "ctxHistory", "ctxPrompt", "ctxReserve"].forEach(id => $(id).addEventListener("input", renderContext));
+["useIn", "useOut", "useReq", "useCacheShare", "useCacheDisc"].forEach(id => $(id).addEventListener("input", renderCosts));
+$("budAmount").addEventListener("input", () => renderBudget());
+["chDoc", "chSize", "chOverlap", "chPrice"].forEach(id => $(id).addEventListener("input", renderChunks));
+$("addModel").addEventListener("click", () => {
+  models.push({ name: "Model " + String.fromCharCode(65 + models.length), inputPricePerM: "", outputPricePerM: "" });
+  renderModelRows(); renderCosts();
+});
+$("demoPrices").addEventListener("click", () => {
+  models = [{ name: "Example Small (demo price)", inputPricePerM: "0.50", outputPricePerM: "1.50" },
+            { name: "Example Large (demo price)", inputPricePerM: "3.00", outputPricePerM: "15.00" }];
+  renderModelRows(); renderCosts();
+});
+$("copySummary").addEventListener("click", async () => {
+  if (!lastCompare) return;
+  const lines = ["AI cost plan (ADIN Token & Cost Planner)",
+    "Usage: " + fmtNum(lastUsage.inputTokens) + " input + " + fmtNum(lastUsage.outputTokens) + " output tokens, " + fmtNum(lastUsage.requestsPerDay) + " requests/day"];
+  for (const r of lastCompare.rows) lines.push(r.name + ": " + fmtMoney(r.perRequest) + "/request, " + fmtMoney(r.perMonth) + "/month, " + fmtMoney(r.perYear) + "/year");
+  try { await navigator.clipboard.writeText(lines.join("\n")); $("copySummary").textContent = "Copied ✓"; }
+  catch (err) { $("copySummary").textContent = "Copy failed — select manually"; }
+  setTimeout(() => $("copySummary").textContent = "Copy summary", 2000);
+});
+$("downloadCsv").addEventListener("click", () => {
+  if (!lastCompare) return;
+  const blob = new Blob([planCsv(lastCompare.rows, lastUsage)], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "adin-token-cost-plan.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("text").value = SAMPLE_EN;
+renderEstimate(); renderContext(); renderModelRows(); renderCosts(); renderChunks(); renderQuiz();
+</script>
+</body>
+</html>
